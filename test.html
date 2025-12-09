@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gobierno IA - Panel Completo</title>
+    <style>
+        /* (Mismos estilos que antes, resumidos para brevedad) */
+        :root { --primary: #0f172a; --accent: #3b82f6; --bg: #f8fafc; --chat-bg: #ffffff; --user-msg: #3b82f6; --bot-msg: #f1f5f9; --border: #e2e8f0; --success: #16a34a; --danger: #ef4444; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); margin: 0; height: 100vh; display: flex; justify-content: center; padding: 20px; box-sizing: border-box; color: #334155; }
+        .main-layout { display: grid; grid-template-columns: 320px 1fr 300px; gap: 20px; width: 100%; max-width: 1600px; height: 100%; }
+        .panel { background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); }
+        .panel-header { padding: 12px 15px; background: var(--primary); color: white; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .panel-body { padding: 15px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 15px; }
+        .form-section { border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; }
+        .form-title { font-weight: bold; margin-bottom: 10px; color: var(--primary); }
+        label { display: block; margin-bottom: 4px; font-size: 0.85em; color: #64748b; }
+        input { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 8px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .file-item { display: flex; justify-content: space-between; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 5px; font-size: 0.85em; }
+        .messages-area { flex: 1; padding: 20px; overflow-y: auto; background: #fff; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 80%; padding: 10px 14px; border-radius: 10px; line-height: 1.4; font-size: 0.95em; }
+        .message.user { align-self: flex-end; background-color: var(--user-msg); color: white; border-bottom-right-radius: 2px; }
+        .message.assistant { align-self: flex-start; background-color: var(--bot-msg); border: 1px solid var(--border); color: #334155; border-bottom-left-radius: 2px; }
+        .chat-input { padding: 15px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: #f8fafc; }
+        .debug-console { background: #1e293b; color: #cbd5e1; font-family: monospace; font-size: 0.75em; padding: 10px; height: 100%; overflow-y: auto; }
+        .hidden { display: none !important; }
+        .chip { display: inline-block; background: white; border: 1px solid var(--accent); color: var(--accent); padding: 4px 10px; border-radius: 15px; font-size: 0.8em; margin: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    
+    <div style="display: flex; flex-direction: column; gap: 20px; height: 100%;">
+        <div class="panel" style="flex: 0 0 auto;">
+            <div class="panel-header">👤 Tu Sesión</div>
+            <div class="panel-body">
+                <div id="guestState" class="hidden">
+                    <div style="background:#fffbeb; color:#92400e; padding:10px; border-radius:6px; font-size:0.9em; text-align:center;">Modo Invitado (Datos volátiles)</div>
+                    <div style="margin-top:10px; display:flex; gap:5px;">
+                        <button class="btn btn-primary" onclick="toggleAuth('login')">Login</button>
+                        <button class="btn btn-secondary" onclick="toggleAuth('register')">Registro</button>
+                    </div>
+                </div>
+                <div id="authForms" class="hidden">
+                    <h4 id="authTitle" style="margin:0 0 10px 0;">Iniciar Sesión</h4>
+                    <input type="text" id="authUser" placeholder="Usuario" style="margin-bottom:8px;">
+                    <input type="password" id="authPass" placeholder="Contraseña" style="margin-bottom:8px;">
+                    <button class="btn btn-primary" onclick="doAuth()">Entrar</button>
+                    <button class="btn btn-secondary" style="margin-top:5px;" onclick="cancelAuth()">Cancelar</button>
+                </div>
+                <div id="userState" class="hidden">
+                    <div style="background:#f0fdf4; color:#166534; padding:10px; border-radius:6px; font-size:0.9em; text-align:center;">
+                        Hola, <b id="userNameDisplay">User</b>
+                    </div>
+                    <button class="btn btn-danger" style="margin-top:10px;" onclick="logout()">Cerrar Sesión</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="contextPanel" class="panel hidden" style="flex: 1;">
+            <div class="panel-header">🗂️ Tu Contexto</div>
+            <div class="panel-body">
+                <div class="form-section">
+                    <div class="form-title">Datos Personales</div>
+                    <label>Nombre Completo</label>
+                    <input type="text" id="profileName" placeholder="Cargando...">
+                    <label style="margin-top:8px;">Fecha de Nacimiento</label>
+                    <input type="date" id="profileDate">
+                    <button class="btn btn-success" style="margin-top:10px;" onclick="saveProfile()">Actualizar</button>
+                </div>
+                <div class="form-section" style="flex:1; display:flex; flex-direction:column;">
+                    <div class="form-title">Documentos (PDF)</div>
+                    <div style="display:flex; gap:5px; margin-bottom:10px;">
+                        <input type="file" id="fileInput" accept=".pdf">
+                        <button class="btn btn-primary" style="width:auto;" onclick="uploadFile()">⬆</button>
+                    </div>
+                    <div style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:6px; background:#f8fafc; padding:5px;">
+                        <ul id="fileList" class="file-list"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">🤖 Asistente de Gobierno</div>
+        <div class="messages-area" id="messagesArea"></div>
+        <div id="loading" class="hidden" style="padding:10px; color:#94a3b8; font-style:italic;">Escribiendo...</div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Escribe tu consulta...">
+            <button class="btn btn-primary" style="width:auto; padding:0 20px;" onclick="sendMessage()">Enviar</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">🛠️ Debug</div>
+        <div class="debug-console" id="debugConsole"></div>
+    </div>
+</div>
+
+<script>
+    const API = 'https://agentgeniadeploy258569-h6dxa4f0fjadbbd2.canadacentral-01.azurewebsites.net/api';
+    let state = {
+        token: localStorage.getItem('token'),
+        user: JSON.parse(localStorage.getItem('user')),
+        guestId: localStorage.getItem('guestId') || `guest_${Date.now()}`,
+        authMode: 'login'
+    };
+
+    if (!localStorage.getItem('guestId')) localStorage.setItem('guestId', state.guestId);
+
+    // --- INICIALIZACIÓN ---
+    function init() {
+        if (state.token) {
+            // Usuario Logueado
+            show('userState');
+            show('contextPanel');
+            hide('guestState');
+            hide('authForms');
+            if(state.user) document.getElementById('userNameDisplay').textContent = state.user.username;
+            
+            // CARGAR DATOS
+            loadProfileData();  // <--- Carga Nombre y Fecha
+            loadFiles();        // <--- Carga lista de archivos
+            loadChatHistory();  // <--- Carga historial de chat
+        } else {
+            // Invitado
+            show('guestState');
+            hide('userState');
+            hide('contextPanel');
+            hide('authForms');
+            // Mensaje de bienvenida default para invitados
+            document.getElementById('messagesArea').innerHTML = `
+                <div class="message assistant">Hola. Soy tu asistente virtual. ¿En qué puedo ayudarte?</div>
+            `;
+        }
+    }
+
+    // --- NUEVAS FUNCIONES DE CARGA ---
+    
+    async function loadProfileData() {
+        try {
+            const res = await fetch(`${API}/user/profile`, {
+                headers: { 'Authorization': `Bearer ${state.token}` }
+            });
+            const data = await res.json();
+            if(data.full_name) document.getElementById('profileName').value = data.full_name;
+            if(data.birth_date) document.getElementById('profileDate').value = data.birth_date;
+            log('PERFIL', 'Datos cargados');
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadChatHistory() {
+        try {
+            const res = await fetch(`${API}/user/history`, {
+                headers: { 'Authorization': `Bearer ${state.token}` }
+            });
+            const history = await res.json();
+            
+            const area = document.getElementById('messagesArea');
+            area.innerHTML = ''; // Limpiar bienvenida default
+            
+            if (history.length === 0) {
+                appendMsg('Bienvenido de nuevo. No hay historial previo.', 'assistant');
+            } else {
+                history.forEach(msg => {
+                    // Detectar si el mensaje tiene JSON de chips (a veces pasa)
+                    // Por simplicidad, renderizamos el texto plano del content
+                    appendMsg(msg.content, msg.role); 
+                });
+                appendMsg('<i>--- Fin del historial recuperado ---</i>', 'assistant');
+            }
+            log('HISTORIAL', `${history.length} mensajes recuperados`);
+        } catch(e) { console.error(e); }
+    }
+
+    // --- FUNCIONES EXISTENTES (Auth, Files, Chat) ---
+
+    function toggleAuth(mode) {
+        state.authMode = mode;
+        document.getElementById('authTitle').textContent = mode==='login'?'Iniciar Sesión':'Registrarse';
+        hide('guestState'); show('authForms');
+    }
+    function cancelAuth() { hide('authForms'); show('guestState'); }
+
+    async function doAuth() {
+        const u = document.getElementById('authUser').value;
+        const p = document.getElementById('authPass').value;
+        if(!u || !p) return alert("Faltan datos");
+        const endpoint = state.authMode==='login' ? '/auth/login' : '/auth/register';
+        
+        try {
+            const res = await fetch(API + endpoint, {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await res.json();
+            if(!res.ok) throw new Error(data.error);
+
+            if(state.authMode === 'register') {
+                alert("Cuenta creada. Inicia sesión.");
+                toggleAuth('login');
+            } else {
+                state.token = data.token;
+                state.user = { id: data.userId, username: data.username };
+                localStorage.setItem('token', state.token);
+                localStorage.setItem('user', JSON.stringify(state.user));
+                init(); // Recarga la UI con los datos
+            }
+        } catch(e) { alert(e.message); }
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        state.token = null;
+        location.reload();
+    }
+
+    async function saveProfile() {
+        const fullName = document.getElementById('profileName').value;
+        const birthDate = document.getElementById('profileDate').value;
+        try {
+            const res = await fetch(`${API}/user/profile`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${state.token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fullName, birthDate })
+            });
+            if(res.ok) alert("Perfil actualizado");
+        } catch(e) { console.error(e); }
+    }
+
+    async function uploadFile() {
+        const input = document.getElementById('fileInput');
+        if(!input.files[0]) return alert("Selecciona PDF");
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+        try {
+            const res = await fetch(`${API}/user/upload`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${state.token}` },
+                body: formData
+            });
+            if(res.ok) { alert("Archivo subido"); loadFiles(); input.value=''; }
+        } catch(e) { console.error(e); }
+    }
+
+    async function loadFiles() {
+        try {
+            const res = await fetch(`${API}/user/files`, { headers: { 'Authorization': `Bearer ${state.token}` } });
+            const files = await res.json();
+            const list = document.getElementById('fileList');
+            list.innerHTML = '';
+            files.forEach(f => {
+                list.innerHTML += `<li class="file-item"><span>📄 ${f.original_name}</span></li>`;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    async function sendMessage(txt) {
+        const input = document.getElementById('chatInput');
+        const text = txt || input.value.trim();
+        if(!text) return;
+        if(!txt) input.value = '';
+        
+        appendMsg(text, 'user');
+        show('loading');
+
+        const headers = { 'Content-Type': 'application/json' };
+        if(state.token) headers['Authorization'] = `Bearer ${state.token}`;
+        else headers['x-guest-session-id'] = state.guestId;
+
+        try {
+            const res = await fetch(`${API}/chat`, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            hide('loading');
+            
+            if(data.response) appendMsg(data.response, 'assistant', data.chips);
+            else if(data.error) appendMsg(`Error: ${data.error}`, 'assistant');
+        } catch(e) { hide('loading'); appendMsg("Error de red", 'assistant'); }
+    }
+
+    function appendMsg(text, role, chips=[]) {
+        const area = document.getElementById('messagesArea');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        
+        // Renderizado simple de saltos de linea y negritas
+        let html = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+        div.innerHTML = html;
+
+        if(chips && chips.length > 0) {
+            const cDiv = document.createElement('div');
+            cDiv.style.marginTop = '8px';
+            chips.forEach(c => {
+                cDiv.innerHTML += `<span class="chip" onclick="sendMessage('${c}')">${c}</span>`;
+            });
+            div.appendChild(cDiv);
+        }
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+    }
+
+    // Helpers
+    function show(id) { document.getElementById(id).classList.remove('hidden'); }
+    function hide(id) { document.getElementById(id).classList.add('hidden'); }
+    function log(k,v) { 
+        const d = document.getElementById('debugConsole');
+        d.innerHTML = `<div><span style="color:#60a5fa">[${k}]</span> ${v}</div>` + d.innerHTML; 
+    }
+
+    document.getElementById('chatInput').addEventListener('keypress', e => { if(e.key==='Enter') sendMessage() });
+
+    // Start
+    init();
+</script>
+</body>
+</html>
